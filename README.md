@@ -20,30 +20,32 @@
 - [Présentation](#-présentation)
 - [Architecture](#️-architecture)
 - [Fonctionnalités](#-fonctionnalités)
-- [Captures d'écran](#️-captures-décran)
+- [Démonstration pas à pas](#️-démonstration-pas-à-pas)
+- [API du microservice IA](#-api-du-microservice-ia)
 - [Installation](#-installation)
 - [Structure du projet](#-structure-du-projet)
 - [Compétences démontrées](#-compétences-démontrées)
-- [Limites et perspectives](#-limites-et-perspectives)
+- [Limites et perspectives](#️-limites-et-perspectives)
 - [Auteur](#-auteur)
 
 ## 📌 Présentation
 
 Les protocoles d'essais cliniques sont des documents PDF longs et non structurés. Ce projet automatise leur lecture : l'utilisateur charge un PDF, le texte est extrait, puis un **modèle de langage (LLM) exécuté en local** en tire les informations clés (titre, phase, indication) sous forme structurée. Les résultats sont enregistrés en base de données et consultables dans une interface web.
 
-L'utilisation d'un LLM local avec **Ollama** garantit que les documents ne quittent pas la machine, ce qui est important pour des données sensibles.
+L'utilisation d'un LLM local avec **Ollama** garantit que les documents ne quittent pas la machine, ce qui est important pour des données sensibles comme les protocoles cliniques.
 
 ## 🏗️ Architecture
 
 ```mermaid
 flowchart LR
-    A[Frontend<br/>Angular + Bootstrap] -->|Upload PDF| B[Backend<br/>Spring Boot]
-    B -->|Texte du PDF| C[Microservice IA<br/>FastAPI + LangChain]
-    C -->|Prompt| D[Ollama<br/>Llama 3.2]
-    D -->|Données structurées| C
-    C -->|JSON| B
-    B -->|Sauvegarde| E[(MySQL 8.0)]
-    B -->|Résultats| A
+    A[Frontend<br/>Angular + Bootstrap] -->|1. Upload du PDF| B[Backend<br/>Spring Boot]
+    B -->|2. PDF| C[Microservice IA<br/>FastAPI]
+    C -->|3. Texte extrait<br/>PyMuPDF| C
+    C -->|4. Prompt<br/>LangChain| D[Ollama<br/>Llama 3.2]
+    D -->|5. Réponse| C
+    C -->|6. JSON structuré| B
+    B -->|7. Sauvegarde| E[(MySQL 8.0)]
+    B -->|8. Résultats| A
 ```
 
 | **Composant** | **Technologie** |
@@ -59,46 +61,89 @@ flowchart LR
 - **Upload de fichiers PDF** depuis l'interface web
 - **Extraction de texte** via PyMuPDF
 - **Analyse sémantique** et extraction structurée (titre, phase, indication) par un LLM
-- **Sauvegarde** des résultats dans MySQL
+- **Sauvegarde** des résultats dans MySQL, avec un statut de traitement
 - **Interface web** pour visualiser et consulter les protocoles analysés
-- **Documentation d'API** interactive avec Swagger
+- **Documentation d'API** interactive avec Swagger (OpenAPI 3.1)
 
-## 🖼️ Captures d'écran
+## 🖼️ Démonstration pas à pas
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <b>1. Interface d'upload</b><br><br>
-      <img src="image/interface.png" alt="Interface d'upload" width="100%"><br><br>
-      Page d'accueil permettant de charger un protocole clinique au format PDF.
-    </td>
-    <td width="50%" valign="top">
-      <b>2. Résultats de l'analyse</b><br><br>
-      <img src="image/analyse.png" alt="Résultats de l'analyse" width="100%"><br><br>
-      Informations extraites automatiquement du protocole : titre, phase et indication.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <b>3. Tableau de bord</b><br><br>
-      <img src="image/dashboard.png" alt="Tableau de bord" width="100%"><br><br>
-      Vue d'ensemble des protocoles analysés et enregistrés en base de données.
-    </td>
-    <td width="50%" valign="top">
-      <b>4. Modèle de langage (Ollama)</b><br><br>
-      <img src="image/LLMs.png" alt="Modèles de langage" width="100%"><br><br>
-      Modèle Llama 3.2 exécuté en local avec Ollama pour l'analyse sémantique.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <b>5. Documentation de l'API (Swagger)</b><br><br>
-      <img src="image/swagger.png" alt="Page Swagger" width="100%"><br><br>
-      Documentation interactive des endpoints de l'API.
-    </td>
-    <td width="50%"></td>
-  </tr>
-</table>
+Les captures suivent le parcours réel d'un utilisateur, de l'ouverture de l'application jusqu'au résultat, puis montrent l'API et le modèle de langage en arrière-plan.
+
+### Étape 1 : Interface d'accueil
+
+<p align="center">
+  <img src="image/interface.png" alt="Interface d'accueil" width="85%">
+</p>
+
+**Ce qu'on voit :** l'application à l'état initial. Un formulaire permet de choisir un fichier PDF et de lancer l'analyse avec le bouton « Analyser le PDF ». Le tableau « Protocoles analysés » est vide (colonnes ID, Titre, Phase, Indication, Fichier, Statut).
+
+**Ce que ça démontre :** une interface Angular + Bootstrap simple et claire, pensée pour un usage direct : un seul geste, charger un PDF.
+
+### Étape 2 : Analyse en cours
+
+<p align="center">
+  <img src="image/dashboard.png" alt="Analyse du PDF en cours" width="85%">
+</p>
+
+**Ce qu'on voit :** le fichier `protocole.pdf` est sélectionné, le bouton affiche un indicateur de chargement et un message prévient l'utilisateur que l'analyse peut prendre 1 à 2 minutes.
+
+**Ce que ça démontre :** une bonne gestion de l'expérience utilisateur. Le LLM tourne en local sur la machine, donc le traitement est long, et l'interface informe clairement l'utilisateur au lieu de sembler bloquée.
+
+### Étape 3 : Résultat de l'analyse
+
+<p align="center">
+  <img src="image/analyse.png" alt="Résultat de l'analyse" width="85%">
+</p>
+
+**Ce qu'on voit :** le protocole est analysé et apparaît dans le tableau :
+
+| Champ | Valeur extraite |
+|-------|-----------------|
+| **Titre** | Évaluation de l'efficacité et de la sécurité du traitement expérimental « CardioZen » chez les patients atteints d'insuffisance cardiaque chronique |
+| **Phase** | Phase III |
+| **Indication** | Insuffisance cardiaque chronique (NYHA II-III) |
+| **Fichier** | `protocole.pdf` |
+| **Statut** | Complet |
+
+**Ce que ça démontre :** le pipeline complet fonctionne de bout en bout. Un PDF non structuré est transformé en données structurées (titre, phase, indication) puis enregistré, avec un statut de suivi. Le modèle a même repéré la classification NYHA II-III, un détail clinique précis.
+
+### Étape 4 : Documentation de l'API (Swagger)
+
+<p align="center">
+  <img src="image/swagger.png" alt="Documentation Swagger de l'API" width="85%">
+</p>
+
+**Ce qu'on voit :** la documentation interactive générée automatiquement par FastAPI (« Clinical Assistant AI API », version 0.1.0, OpenAPI 3.1). Elle expose trois endpoints : `GET /health`, `POST /parse-pdf` et `POST /extract-info`, ainsi que les schémas de données (`ProtocolInfo`, `HTTPValidationError`, etc.).
+
+**Ce que ça démontre :** une API REST propre, typée et documentée, avec un endpoint de santé pour la supervision. Chaque brique du microservice peut être testée indépendamment.
+
+### Étape 5 : Test du modèle de langage via l'API
+
+<p align="center">
+  <img src="image/LLMs.png" alt="Test de l'endpoint extract-info" width="85%">
+</p>
+
+**Ce qu'on voit :** un test de l'endpoint `POST /extract-info` sur `localhost:8000`. On envoie une phrase brute : *« Étude randomisée en double aveugle pour évaluer l'efficacité du traitement X chez des patients atteints de diabète de type 2. Phase III. »* Le serveur (uvicorn) répond avec le code **200** et un JSON structuré :
+
+```json
+{
+  "title": "Efficacité du traitement X chez des patients atteints de diabète de type 2",
+  "phase": "Phase III",
+  "indication": "diabète de type 2"
+}
+```
+
+**Ce que ça démontre :** le LLM local (Llama 3.2 via Ollama) ne fait pas que copier du texte : il le **reformule** et le **normalise** en trois champs exploitables, dans un format JSON fiable. C'est le cœur de l'extraction structurée.
+
+## 🔌 API du microservice IA
+
+| Méthode | Endpoint | Rôle |
+|---------|----------|------|
+| `GET` | `/health` | Vérifier que le service est opérationnel |
+| `POST` | `/parse-pdf` | Extraire le texte d'un fichier PDF (PyMuPDF) |
+| `POST` | `/extract-info` | Extraire titre, phase et indication d'un texte avec le LLM (schéma `ProtocolInfo`) |
+
+La documentation interactive est disponible sur http://localhost:8000/docs une fois le microservice lancé.
 
 ## 🔧 Installation
 
@@ -171,7 +216,7 @@ npm start
 
 L'interface est accessible à l'adresse http://localhost:4200.
 
-> Au premier lancement, le téléchargement du modèle Llama peut prendre quelques minutes selon votre connexion.
+> Au premier lancement, le téléchargement du modèle Llama peut prendre quelques minutes selon votre connexion. L'analyse d'un PDF prend ensuite 1 à 2 minutes, car le modèle s'exécute en local.
 
 ## 📁 Structure du projet
 
@@ -189,15 +234,26 @@ clinical-assistant-ai/
 - Architecture **microservices** : Spring Boot, FastAPI et Angular communiquant entre eux
 - Intégration d'un **LLM local** (Llama 3.2 via Ollama) avec **LangChain**
 - **Extraction d'informations structurées** à partir de documents PDF non structurés
-- Conception d'une **API REST** documentée avec Swagger
+- Conception d'une **API REST** typée et documentée avec Swagger / OpenAPI
 - Persistance des données avec **MySQL**
-- Développement d'une interface web avec **Angular** et Bootstrap
+- Développement d'une interface web avec **Angular** et Bootstrap, avec gestion des états de chargement
+- Souci de la **confidentialité** : traitement local, sans envoi de données à un service externe
 
 ## ⚠️ Limites et perspectives
 
+**Limites**
+
 - Le projet est un **outil d'aide à l'analyse** : les informations extraites par le LLM doivent être vérifiées avant toute utilisation. Il ne remplace pas une relecture humaine.
-- Un modèle de petite taille (3B) peut commettre des erreurs sur des documents longs ou complexes.
-- **Perspectives** : extraction de champs supplémentaires (critères d'inclusion, durée, effectifs), évaluation de la précision sur un jeu de protocoles annotés, authentification des utilisateurs, déploiement avec Docker.
+- Un modèle de petite taille (3B) peut commettre des erreurs sur des documents longs ou complexes, ou mélanger les langues dans un titre extrait.
+- L'analyse prend 1 à 2 minutes, car le modèle s'exécute en local.
+
+**Perspectives**
+
+- Extraction de champs supplémentaires (critères d'inclusion, durée, effectifs)
+- Évaluation de la précision sur un jeu de protocoles annotés
+- Authentification des utilisateurs
+- Déploiement avec Docker
+- Modèle plus performant ou accélération GPU pour réduire le temps d'analyse
 
 ## 👤 Auteur
 
