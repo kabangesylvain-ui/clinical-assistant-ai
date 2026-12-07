@@ -214,7 +214,7 @@ npm install
 npm start
 ```
 
-L'interface est accessible à l'adresse http://localhost:4200.
+L'interface est accessible à l'adresse http://localhost.
 
 > Au premier lancement, le téléchargement du modèle Llama peut prendre quelques minutes selon votre connexion. L'analyse d'un PDF prend ensuite 1 à 2 minutes, car le modèle s'exécute en local.
 
